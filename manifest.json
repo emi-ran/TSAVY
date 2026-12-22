@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TSAVY",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "YouTube transkriptlerini görüntüler ve seçtiğiniz yapay zekâ ile özetler.",
   "author": "emi-ran",
   "homepage_url": "https://github.com/emi-ran/TSAVY",

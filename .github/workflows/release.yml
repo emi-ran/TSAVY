@@ -57,6 +57,7 @@ jobs:
             captions.js \
             update.js \
             ai.js \
+            export.js \
             icons
 
           echo "Extension packaged successfully: $ZIP_NAME"

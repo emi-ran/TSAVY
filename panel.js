@@ -56,6 +56,7 @@ async function readTranscript() {
   const myGeneration = ++generation;
   cancelShorts?.();
   chatLoading();
+  exportLoading();
   resetSummary();
   segments.replaceChildren();
   videoTitle.textContent = 'Video bekleniyor';
@@ -101,6 +102,7 @@ async function readTranscript() {
     transcript = { ...data, tabId: tab.id, videoId };
     restoreSummary(transcript);
     chatReady();
+    exportReady();
     document.querySelector('#summarize').disabled = false;
     videoTitle.textContent = data.title;
     videoTitle.hidden = false;
