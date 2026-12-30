@@ -13,45 +13,83 @@
   <script src="panel.js" defer></script>
   <script src="chat.js" defer></script>
   <script src="update.js" defer></script>
-  <script src="ai.js" defer></script>
   <script src="export.js" defer></script>
+  <script src="ai.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">T<span>.</span></span><span>TSAVY<small>VİDEODAN ÖZE</small></span></div>
-    <button id="settings-toggle" class="icon-button" type="button" aria-label="API ayarları" aria-haspopup="dialog" title="API ayarları">⚙</button>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">T<span>.</span></span><span>TSAVY</span></div>
+    <button id="settings-toggle" class="icon-button" type="button" aria-label="API ayarları" aria-haspopup="dialog" title="API ayarları">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="4.25"/><circle cx="8" cy="8" r="1.5"/><path d="M8 1.5v2.25M8 12.25v2.25M1.5 8h2.25M12.25 8h2.25M3.4 3.4L5 5M11 11l1.6 1.6M12.6 3.4L11 5M5 11l-1.6 1.6"/></svg>
+    </button>
   </header>
-  <main>
-    <div class="update-region" id="update-region" data-open="false" inert>
-      <div class="update-region-inner"><aside class="update-notice" id="update-notice" aria-label="Sürüm bildirimi">
-        <div class="update-copy"><p class="label accent" id="update-label">GÜNCELLEME</p><strong id="update-title"></strong><p id="update-detail"></p><a href="https://github.com/emi-ran/TSAVY/releases/latest" target="_blank" rel="noopener noreferrer">Sürümleri incele <span aria-hidden="true">↗</span></a></div>
-        <button class="update-dismiss" id="update-dismiss" type="button" aria-label="Güncelleme bildirimini kapat">×</button>
-      </aside></div>
-    </div>
-    <div class="video-header"><div><p class="label"><span class="dot"></span> ŞİMDİ İZLENİYOR</p><h1 id="video-title">Video bekleniyor</h1><p id="video-channel" class="video-channel" hidden></p></div><button id="refresh" class="icon-button" type="button" aria-label="Altyazıları yenile" title="Altyazıları yenile">↻</button></div>
-    <p id="status" class="status" role="status" aria-live="polite">Sekme kontrol ediliyor…</p>
-    <section class="summary-section" aria-labelledby="summary-title">
-      <div class="section-heading"><div><p class="label accent">KISA VE ÖZ</p><h2 id="summary-title">Videonun özü</h2></div><span class="section-number">01</span></div>
-      <p class="intro-copy">Uzun videolar, birkaç önemli fikir.</p>
-      <button id="summarize" class="primary summarize" type="button" disabled><span>Videoyu özetle</span><span aria-hidden="true">↗</span></button>
-      <p class="privacy-note">Video ve kanal bilgileri, açıklama ve altyazılar seçtiğin API'ye gönderilir.</p>
-      <p id="summary-status" class="form-status" role="status" aria-live="polite"></p>
+  <div class="update-region" id="update-region" data-open="false" inert>
+    <div class="update-region-inner"><aside class="update-notice" id="update-notice" aria-label="Sürüm bildirimi">
+      <div class="update-copy">
+        <p class="update-label" id="update-label">Güncelleme</p>
+        <strong id="update-title"></strong>
+        <p id="update-detail"></p>
+        <a href="https://github.com/emi-ran/TSAVY/releases/latest" target="_blank" rel="noopener noreferrer">Sürümleri incele <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></a>
+      </div>
+      <button class="icon-button update-dismiss" id="update-dismiss" type="button" aria-label="Güncelleme bildirimini kapat">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </aside></div>
+  </div>
+  <div class="video-header">
+    <div class="video-info"><h1 id="video-title">Video bekleniyor</h1><p id="video-channel" class="video-channel" hidden></p></div>
+    <button id="refresh" class="icon-button" type="button" aria-label="Altyazıları yenile" title="Altyazıları yenile">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.5"/><path d="M13.5 2.5v3h-3"/></svg>
+    </button>
+  </div>
+  <p id="status" class="status state-line" role="status" aria-live="polite" data-state="pending">Sekme kontrol ediliyor…</p>
+  <div class="tabs" role="tablist" aria-label="Video içeriği">
+    <button class="tab" type="button" role="tab" id="summary-tab" aria-controls="summary-panel" aria-selected="true">Özet</button>
+    <button class="tab" type="button" role="tab" id="chat-tab" aria-controls="chat-panel" aria-selected="false" tabindex="-1">Sohbet</button>
+    <button class="tab" type="button" role="tab" id="transcript-tab" aria-controls="transcript-panel" aria-selected="false" tabindex="-1">Altyazılar</button>
+    <span class="tab-indicator" aria-hidden="true"></span>
+  </div>
+  <main class="panels">
+    <section class="panel summary-panel" id="summary-panel" role="tabpanel" aria-labelledby="summary-tab" tabindex="0">
+      <div id="summary-intro">
+        <h2>Videonun özü</h2>
+        <p class="intro-copy">Uzun videolar, birkaç önemli fikir.</p>
+        <button id="summarize" class="primary summarize" type="button" disabled><span>Videoyu özetle</span><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></button>
+      </div>
       <div id="summary-result" class="summary-result" hidden></div>
+      <div id="summary-skeleton" class="skeleton" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span></div>
+      <p id="summary-status" class="state-line" role="status" aria-live="polite"></p>
+      <div id="summary-actions" class="summary-actions" hidden>
+        <button id="copy-summary" class="secondary" type="button" aria-live="polite">Kopyala</button>
+        <button id="resummarize" class="secondary" type="button">Yeniden özetle</button>
+      </div>
+      <p class="privacy-note">Video ve kanal bilgileri, açıklama ve altyazılar seçtiğin API'ye gönderilir.</p>
     </section>
-    <section class="chat-section" aria-labelledby="chat-title">
-      <div class="chat-heading"><div><p class="label accent">VİDEOYLA SOHBET</p><h2 id="chat-title">Merak ettiğini sor.</h2></div><button id="chat-clear" class="chat-clear" type="button" hidden>Temizle</button></div>
-      <p id="chat-intro" class="chat-intro">Videoda anlatılanlarla ilgili bir soru sor; kısa ve doğrudan yanıt al.</p>
-      <div id="chat-messages" class="chat-messages" aria-label="Sohbet mesajları" aria-live="polite"></div>
-      <p id="chat-status" class="form-status" role="status" aria-live="polite"></p>
-      <form id="chat-form" class="chat-form"><label class="visually-hidden" for="chat-input">Video hakkında soru</label><textarea id="chat-input" rows="1" placeholder="Sorunu yaz…" disabled></textarea><button id="chat-send" type="submit" aria-label="Soruyu gönder" disabled>↑</button></form>
-      <p class="chat-note">Sohbet, video ve kanal bilgileri, açıklama ve altyazılar seçtiğin API'ye gönderilir.</p>
+    <section class="panel chat-panel" id="chat-panel" role="tabpanel" aria-labelledby="chat-tab" tabindex="0" hidden>
+      <div class="chat-top"><button id="chat-clear" class="text-button chat-clear" type="button" hidden>Temizle</button></div>
+      <div class="chat-body">
+        <div id="chat-intro" class="chat-intro">
+          <h2>Merak ettiğini sor.</h2>
+          <p class="intro-copy">Videoda anlatılanlarla ilgili bir soru sor; kısa ve doğrudan yanıt al.</p>
+        </div>
+        <div id="chat-messages" class="chat-messages" aria-label="Sohbet mesajları" aria-live="polite"></div>
+      </div>
+      <div class="chat-composer">
+        <p id="chat-status" class="state-line" role="status" aria-live="polite"></p>
+        <form id="chat-form" class="chat-form">
+          <label class="visually-hidden" for="chat-input">Video hakkında soru</label>
+          <textarea id="chat-input" rows="1" placeholder="Sorunu yaz…" disabled></textarea>
+          <button id="chat-send" class="primary" type="submit" aria-label="Soruyu gönder" disabled><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+        </form>
+        <p class="privacy-note">Sohbet, video ve kanal bilgileri, açıklama ve altyazılar seçtiğin API'ye gönderilir.</p>
+      </div>
     </section>
-    <section class="transcript t-acc" data-open="false">
+    <section class="panel transcript-panel" id="transcript-panel" role="tabpanel" aria-labelledby="transcript-tab" tabindex="0" hidden>
       <div class="transcript-head">
-        <button class="t-acc-head" type="button" aria-expanded="false" aria-controls="transcript-panel"><span><span class="label">TAM METİN</span><strong>Altyazılar</strong></span><span class="t-acc-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6.5L8 10.5L12 6.5"/></svg></span></button>
+        <span id="line-count" class="line-count"></span>
         <div class="export-control">
-          <button id="export-toggle" class="export-toggle" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="export-menu" aria-label="Altyazıları indir" title="Altyazıları indir" disabled>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5"/><path d="M4.75 7.25L8 10.5l3.25-3.25"/><path d="M2.5 12.75h11"/></svg>
+          <button id="export-toggle" class="secondary export-toggle" type="button" aria-expanded="false" aria-haspopup="menu" aria-controls="export-menu" aria-label="Altyazıları indir" title="Altyazıları indir" disabled>
+            <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5"/><path d="M4.75 7.25L8 10.5l3.25-3.25"/><path d="M2.5 12.75h11"/></svg>
             <span>İndir</span>
           </button>
           <div id="export-menu" class="export-menu" role="menu" hidden>
@@ -75,38 +113,47 @@
           </div>
         </div>
       </div>
-      <div id="transcript-panel" class="t-acc-panel" inert><div class="t-acc-panel-inner"><div id="segments" class="segments"></div></div></div>
+      <p id="transcript-empty" class="intro-copy">Altyazı yüklendiğinde metin burada zaman damgalarıyla görünür.</p>
+      <div id="transcript-skeleton" class="skeleton" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div id="segments" class="segments"></div>
     </section>
   </main>
-  <footer>
-    <div>İZLE <span>·</span> ANLA <span>·</span> HATIRLA</div>
-    <p class="footer-links">
-      <a href="https://github.com/emi-ran" target="_blank" rel="noopener noreferrer">emi-ran</a>
-      <span>·</span>
-      <a href="https://github.com/emi-ran/TSAVY" target="_blank" rel="noopener noreferrer">GitHub'da TSAVY ↗</a>
-    </p>
-  </footer>
+  <p id="toast" class="toast state-line" role="status" aria-live="polite"></p>
   <dialog id="settings" class="settings-dialog" aria-labelledby="settings-title">
     <div class="t-modal" id="settings-surface">
-      <div class="dialog-heading"><div><p class="label accent">BAĞLANTI</p><h2 id="settings-title">API ayarları</h2></div><button id="settings-close" class="icon-button" type="button" aria-label="Ayarları kapat">×</button></div>
+      <div class="dialog-heading">
+        <h2 id="settings-title">API ayarları</h2>
+        <button id="settings-close" class="icon-button" type="button" aria-label="Ayarları kapat"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <p id="settings-notice" class="state-line" role="alert"></p>
       <p class="hint">OpenAI uyumlu API bilgilerini gir. Anahtar bu cihazda şifrelenmeden saklanır.</p>
       <form id="settings-form">
         <label for="endpoint">API adresi</label><input id="endpoint" type="url" placeholder="https://api.example.com/v1" required autocomplete="url">
         <label for="api-key">API anahtarı</label><input id="api-key" type="password" placeholder="API anahtarı" autocomplete="off">
-        <label for="model">Model</label><div class="model-row"><div class="model-picker"><input id="model" type="text" placeholder="Model adı" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="models" aria-expanded="false"><div id="models" class="model-list" role="listbox" hidden></div></div><button type="button" id="load-models" class="secondary">Listele</button></div>
+        <label for="model">Model</label>
+        <div class="model-row"><div class="model-picker"><input id="model" type="text" placeholder="Model adı" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="models" aria-expanded="false"><div id="models" class="model-list" role="listbox" hidden></div></div><button type="button" id="load-models" class="secondary">Listele</button></div>
         <p class="hint">Liste alınamazsa model adını elle yazabilirsin. Yerel sunucularda anahtar boş bırakılabilir.</p>
-        <div class="settings-actions"><button class="primary" type="submit">Kaydet</button><button class="secondary" type="button" id="test-connection">Bağlantıyı test et</button><button class="text-button" type="button" id="clear-settings">Bağlantıyı sil</button></div>
-        <div id="clear-confirm" class="clear-confirm" data-open="false" inert>
-          <div class="clear-confirm-inner"><div class="clear-confirm-card" role="group" aria-labelledby="clear-confirm-title">
-            <strong id="clear-confirm-title">Bağlantı bilgileri silinsin mi?</strong>
-            <p>Kaydedilen API adresi, anahtar ve model bu cihazdan silinecek.</p>
-            <div class="settings-actions"><button class="secondary" id="cancel-clear" type="button">Vazgeç</button><button class="text-button clear-confirm-delete" id="confirm-clear" type="button">Evet, sil</button></div>
-          </div></div>
-        </div>
+        <button class="primary" type="submit">Kaydet</button>
+        <button class="secondary" type="button" id="test-connection">Bağlantıyı test et</button>
         <p class="hint">Test, seçili modele kısa bir istek gönderir; sağlayıcı ücret uygulayabilir.</p>
-        <p id="test-status" class="form-status test-status" role="status" aria-live="polite"></p>
-        <p id="settings-status" class="form-status" role="status" aria-live="polite"></p>
+        <p id="test-status" class="state-line" role="status" aria-live="polite"></p>
+        <p id="settings-status" class="state-line" role="status" aria-live="polite"></p>
+        <div class="danger-zone">
+          <button class="text-button danger" type="button" id="clear-settings">Bağlantıyı sil</button>
+          <div id="clear-confirm" class="clear-confirm" data-open="false" inert>
+            <div class="clear-confirm-inner"><div class="clear-confirm-card" role="group" aria-labelledby="clear-confirm-title">
+              <strong id="clear-confirm-title">Bağlantı bilgileri silinsin mi?</strong>
+              <p>Kaydedilen API adresi, anahtar ve model bu cihazdan silinecek.</p>
+              <div class="confirm-actions"><button class="secondary" id="cancel-clear" type="button">Vazgeç</button><button class="text-button danger" id="confirm-clear" type="button">Evet, sil</button></div>
+            </div></div>
+          </div>
+        </div>
       </form>
+      <footer class="about">
+        <a href="https://github.com/emi-ran" target="_blank" rel="noopener noreferrer">emi-ran</a>
+        <a href="https://github.com/emi-ran/TSAVY" target="_blank" rel="noopener noreferrer">GitHub'da TSAVY <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5l7-7M5.5 4.5h6v6"/></svg></a>
+        <span id="app-version"></span>
+      </footer>
     </div>
   </dialog>
 </body>

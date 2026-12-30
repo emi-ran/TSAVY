@@ -25,19 +25,36 @@ exportIncludePinned.addEventListener('change', () => {
 });
 
 let exporting = false;
+let exportCloseTimer;
+const transcriptPanel = document.querySelector('#transcript-panel');
+const exportMenuOpen = () => exportMenu.dataset.open === 'true';
 
 function closeExportMenu({ restoreFocus = false } = {}) {
-  if (exportMenu.hidden) return;
-  exportMenu.hidden = true;
+  if (!exportMenuOpen()) return;
+  exportMenu.dataset.open = 'false';
+  exportMenu.inert = true;
   exportToggle.setAttribute('aria-expanded', 'false');
+  if (reducedMotion()) exportMenu.hidden = true;
+  else {
+    const duration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu-dur')) || 130;
+    exportCloseTimer = setTimeout(() => { exportMenu.hidden = true; }, duration);
+  }
   if (restoreFocus && !exportToggle.disabled) exportToggle.focus();
 }
 
 function openExportMenu() {
   if (exportToggle.disabled || !transcript?.lines?.length) return;
+  clearTimeout(exportCloseTimer);
   exportMenu.hidden = false;
+  exportMenu.inert = false;
+  // Opens downward; on a very short panel the menu scrolls instead of being cut off.
+  const space = transcriptPanel.getBoundingClientRect().bottom - exportToggle.getBoundingClientRect().bottom - 8;
+  exportMenu.style.maxHeight = `${Math.max(96, space)}px`;
+  void exportMenu.offsetWidth;
+  exportMenu.dataset.open = 'true';
   exportToggle.setAttribute('aria-expanded', 'true');
 }
+transcriptPanel.addEventListener('panelhidden', () => closeExportMenu());
 
 function exportLoading() {
   exporting = false;
@@ -285,21 +302,21 @@ async function downloadTranscript(format) {
 
 exportToggle.addEventListener('click', event => {
   event.stopPropagation();
-  if (exportMenu.hidden) openExportMenu();
-  else closeExportMenu();
+  if (exportMenuOpen()) closeExportMenu();
+  else openExportMenu();
 });
 
 exportMarkdown.addEventListener('click', () => { void downloadTranscript('markdown'); });
 exportJson.addEventListener('click', () => { void downloadTranscript('json'); });
 
 document.addEventListener('click', event => {
-  if (!exportMenu.hidden && !event.target.closest('.export-control')) {
+  if (exportMenuOpen() && !event.target.closest('.export-control')) {
     closeExportMenu();
   }
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !exportMenu.hidden) {
+  if (event.key === 'Escape' && exportMenuOpen()) {
     closeExportMenu({ restoreFocus: true });
   }
 });

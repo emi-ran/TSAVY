@@ -1,4 +1,11 @@
 const summarize = document.querySelector('#summarize');
+const resummarize = document.querySelector('#resummarize');
+const copySummary = document.querySelector('#copy-summary');
+const summaryIntro = document.querySelector('#summary-intro');
+const summaryActions = document.querySelector('#summary-actions');
+const summarySkeleton = document.querySelector('#summary-skeleton');
+const settingsNotice = document.querySelector('#settings-notice');
+const toast = document.querySelector('#toast');
 const summaryStatus = document.querySelector('#summary-status');
 const summaryResult = document.querySelector('#summary-result');
 const settings = document.querySelector('#settings');
@@ -13,21 +20,21 @@ const testStatus = document.querySelector('#test-status');
 let testController = null;
 let testGeneration = 0;
 
-function setTestStatus(message, state = '') {
-  testStatus.textContent = message;
-  testStatus.dataset.state = state;
-  testStatus.style.animation = 'none';
-  void testStatus.offsetWidth;
-  testStatus.style.animation = '';
-}
 function cancelConnectionTest() {
   testGeneration++;
   testController?.abort();
   testController = null;
   testConnection.disabled = false;
-  setTestStatus('');
+  setState(testStatus, '');
 }
-[endpoint, apiKey, model].forEach(input => input.addEventListener('input', cancelConnectionTest));
+function setSettingsStatus(message, state) {
+  setState(settingsStatus, message, state);
+  if (state !== 'pending') settingsStatus.scrollIntoView({ block: 'nearest' });
+}
+[endpoint, apiKey, model].forEach(input => input.addEventListener('input', () => {
+  cancelConnectionTest();
+  setState(settingsNotice, '');
+}));
 let modelIds = [];
 let highlightedModel = -1;
 function updateModelList(showAll = false) {
@@ -48,6 +55,17 @@ function updateModelList(showAll = false) {
   models.hidden = matches.length === 0;
   model.setAttribute('aria-expanded', String(!models.hidden));
   model.removeAttribute('aria-activedescendant');
+  if (!models.hidden) placeModelList();
+}
+// The dialog scrolls, so the list opens toward the side with room and never gets cut off.
+function placeModelList() {
+  const area = settingsSurface.getBoundingClientRect();
+  const field = model.getBoundingClientRect();
+  const below = area.bottom - field.bottom - 12;
+  const above = field.top - area.top - 12;
+  const up = below < 190 && above > below;
+  models.classList.toggle('opens-up', up);
+  models.style.maxHeight = `${Math.max(72, Math.min(190, up ? above : below))}px`;
 }
 function hideModelList() {
   models.hidden = true;
@@ -94,23 +112,39 @@ function formatVideoSource(current) {
   return `Video başlığı: ${current.title}\nVideo bağlantısı: ${current.videoUrl || 'Kullanılamıyor'}\nKanal adı: ${current.channelName || 'Kullanılamıyor'}\nKanal kullanıcı adı: ${handle || 'Kullanılamıyor'}\nKanal bağlantısı: ${current.channelUrl || 'Kullanılamıyor'}\n\nVideo açıklaması:\n${current.description || 'Açıklama yok veya alınamadı.'}\n\nTranskript:\n${current.lines.map(line => `[${line.time}] ${line.text}`).join('\n')}`;
 }
 const summaryCache = new Map();
+let summaryOwner = null;
+let copyTimer;
 function summaryKey(current) {
   return `${current.tabId}:${current.videoId}`;
+}
+function updateSummaryView() {
+  const hasSummary = !summaryResult.hidden;
+  summaryIntro.hidden = hasSummary;
+  summaryActions.hidden = !hasSummary;
+}
+function resetCopyButton() {
+  clearTimeout(copyTimer);
+  copySummary.textContent = 'Kopyala';
 }
 function restoreSummary(current) {
   const answer = summaryCache.get(summaryKey(current));
   if (!answer) return;
   renderSummary(answer, current);
   summaryResult.hidden = false;
+  updateSummaryView();
 }
 function resetSummary() {
   summaryRequest?.abort();
   summaryRequest = null;
   transcript = null;
-  summarize.disabled = true;
-  summaryStatus.textContent = '';
+  summaryOwner = null;
+  summarize.disabled = resummarize.disabled = true;
+  setState(summaryStatus, '');
+  summarySkeleton.hidden = true;
   summaryResult.hidden = true;
-  summaryResult.textContent = '';
+  summaryResult.replaceChildren();
+  resetCopyButton();
+  updateSummaryView();
 }
 
 const settingsSurface = document.querySelector('#settings-surface');
@@ -124,20 +158,48 @@ function hideClearConfirmation(restoreFocus = false) {
   clearConfirm.dataset.open = 'false';
 }
 let settingsCloseTimer;
-function openSettings() {
-  clearTimeout(settingsCloseTimer);
-  settingsSurface.classList.remove('is-closing');
-  if (!settings.open) settings.showModal();
-  requestAnimationFrame(() => settingsSurface.classList.add('is-open'));
+let toastTimer;
+function showToast(message) {
+  clearTimeout(toastTimer);
+  setState(toast, message, 'success');
+  toast.dataset.open = 'true';
+  toastTimer = setTimeout(() => { toast.dataset.open = 'false'; }, 2500);
 }
-function closeSettings() {
+function resetSettingsSurface() {
+  clearTimeout(settingsCloseTimer);
+  settingsSurface.inert = false;
+  settingsSurface.classList.remove('is-closing');
+  settings.classList.remove('is-closing');
+}
+function openSettings(reason = '') {
+  resetSettingsSurface();
+  setState(settingsNotice, '');
+  if (settingsStatus.dataset.state !== 'pending') setState(settingsStatus, '');
+  if (!settings.open) settings.showModal();
+  settingsSurface.scrollTop = 0;
+  // Set after the dialog is visible so the alert is announced.
+  setState(settingsNotice, reason, 'error');
+  void settingsSurface.offsetWidth;
+  settingsSurface.classList.add('is-open');
+}
+function finishClosingSettings(done) {
+  settings.close();
+  resetSettingsSurface();
+  settingsToggle.focus();
+  done?.();
+}
+function closeSettings(done) {
   if (!settings.open || settingsSurface.classList.contains('is-closing')) return;
   hideClearConfirmation();
   cancelConnectionTest();
+  hideModelList();
+  settingsSurface.inert = true;
   settingsSurface.classList.remove('is-open');
   settingsSurface.classList.add('is-closing');
-  const closeMs = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-close-dur')) || 150;
-  settingsCloseTimer = setTimeout(() => { settings.close(); settingsSurface.classList.remove('is-closing'); settingsToggle.focus(); }, closeMs);
+  settings.classList.add('is-closing');
+  if (reducedMotion()) return finishClosingSettings(done);
+  const closeMs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--modal-close-dur')) || 150;
+  settingsCloseTimer = setTimeout(() => finishClosingSettings(done), closeMs);
 }
 
 function apiBase(value) {
@@ -163,62 +225,92 @@ async function apiRequest(base, path, key, options = {}) {
   return data;
 }
 
+// Appends model text, turning timestamps that exist in the transcript into buttons.
+function appendSummaryText(parent, text, times) {
+  const pattern = /\[\s*((?:\d{1,3}:)?\d{1,3}:[0-5]\d)\s*\]|\(\s*((?:\d{1,3}:)?\d{1,3}:[0-5]\d)\s*\)|\b(?:\d{1,3}:)?\d{1,3}:[0-5]\d\b/g;
+  let offset = 0;
+  for (const match of text.matchAll(pattern)) {
+    const time = match[1] || match[2] || match[0];
+    if (!times.has(time)) continue;
+    parent.append(text.slice(offset, match.index), createTimeButton(time));
+    offset = match.index + match[0].length;
+  }
+  parent.append(text.slice(offset));
+}
+
+// Picks the timestamp shown beside a list item: a bracketed one anywhere, or a bare one at either end.
+// A bare time inside a sentence stays where it is so the sentence is not broken.
+function splitItemTime(text, times) {
+  const time = String.raw`(?:\d{1,3}:)?\d{1,3}:[0-5]\d`;
+  const group = new RegExp(String.raw`[\[(]\s*(${time}(?:\s*[,;]\s*${time})*)\s*[\])]`, 'g');
+  for (const match of text.matchAll(group)) {
+    const list = match[1].split(/\s*[,;]\s*/);
+    const index = list.findIndex(value => times.has(value));
+    if (index < 0) continue;
+    const [picked] = list.splice(index, 1);
+    return { time: picked, text: joinAround(text.slice(0, match.index), list.join(', '), text.slice(match.index + match[0].length)) };
+  }
+  const start = new RegExp(String.raw`^(${time})(?![\d:])\s*(?:[-–—:]\s+)?`).exec(text);
+  if (start && times.has(start[1])) return { time: start[1], text: text.slice(start[0].length) };
+  const end = new RegExp(String.raw`(?:\s+[-–—])?(?<![\d:\[(])\b(${time})([.!?]?)$`).exec(text);
+  if (end && times.has(end[1])) return { time: end[1], text: joinAround(text.slice(0, end.index), '', end[2]) };
+  return { time: '', text };
+}
+
+function joinAround(before, middle, after) {
+  const joined = [before.trim(), middle].filter(Boolean).join(' ');
+  const rest = after.trim();
+  if (!joined) return rest.replace(/^[-–—:]\s+/, '');
+  if (!rest) return joined;
+  return /^[.,;:!?]/.test(rest) ? joined + rest : `${joined} ${rest}`;
+}
+
 function renderSummary(answer, current) {
   const fragment = document.createDocumentFragment();
   const times = new Set(current.lines.map(line => line.time));
-  const pattern = /\b(?:\d{1,3}:)?\d{1,3}:[0-5]\d\b/g;
-  let offset = 0;
-  for (const match of answer.matchAll(pattern)) {
-    if (!times.has(match[0])) continue;
-    fragment.append(document.createTextNode(answer.slice(offset, match.index)));
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'timestamp';
-    button.textContent = match[0];
-    button.setAttribute('aria-label', `${match[0]} zamanına git`);
-    button.addEventListener('click', async () => {
-      try {
-        const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        if (transcript !== current || active?.id !== current.tabId || getYouTubeVideoId(active?.url) !== current.videoId) throw new Error('Video değişti. Altyazıları yeniden yükle.');
-        const seconds = match[0].split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
-        const [result] = await chrome.scripting.executeScript({
-          target: { tabId: current.tabId },
-          func: (expectedUrl, time) => {
-            if (location.href !== expectedUrl) return false;
-            let url;
-            try {
-              url = new URL(location.href);
-            } catch {
-              return false;
-            }
-            if (url.hostname !== 'www.youtube.com') return false;
-            const isShorts = /^\/shorts\/[a-zA-Z0-9_-]{11}(?:\/|$)/.test(url.pathname);
-            const isWatch = /^\/watch\/?$/.test(url.pathname) && /^[a-zA-Z0-9_-]{11}$/.test(url.searchParams.get('v') || '');
-            if (!isShorts && !isWatch) return false;
-            const player = document.querySelector(isShorts ? '#shorts-player' : '#movie_player');
-            if (!player) return false;
-            if (player.classList.contains('ad-showing') || player.querySelector('.ad-showing')) return false;
-            const video = player.querySelector('video.html5-main-video');
-            if (!video || video.readyState < 1 || !Number.isFinite(video.duration) || video.duration <= 0) return false;
-            if (typeof time !== 'number' || !Number.isFinite(time) || time < 0 || time > video.duration) return false;
-            video.currentTime = time;
-            return true;
-          },
-          args: [active.url, seconds]
-        });
-        if (!result?.result) throw new Error('Videoda bu zamana gidilemedi. Reklam oynuyorsa bitmesini bekle.');
-        summaryStatus.textContent = '';
-      } catch (error) { summaryStatus.textContent = error.message || 'Videoda bu zamana gidilemedi.'; }
-    });
-    fragment.append(button);
-    offset = match.index + match[0].length;
+  let list = null;
+  for (const raw of answer.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const bullet = /^(?:•\s*|[-*]\s+)(\S.*)$/.exec(line);
+    if (!bullet) {
+      list = null;
+      const paragraph = document.createElement('p');
+      appendSummaryText(paragraph, line, times);
+      fragment.append(paragraph);
+      continue;
+    }
+    if (!list) {
+      list = document.createElement('ul');
+      fragment.append(list);
+    }
+    const item = document.createElement('li');
+    item.className = 'summary-item';
+    const { time, text } = splitItemTime(bullet[1], times);
+    if (time) item.append(createTimeButton(time));
+    const body = document.createElement('span');
+    body.className = 'summary-text';
+    appendSummaryText(body, text, times);
+    item.append(body);
+    list.append(item);
   }
-  fragment.append(document.createTextNode(answer.slice(offset)));
+  summaryOwner = current;
   summaryResult.replaceChildren(fragment);
 }
+listenForSeek(summaryResult, () => summaryOwner);
 
-settingsToggle.addEventListener('click', openSettings);
-document.querySelector('#settings-close').addEventListener('click', closeSettings);
+settingsToggle.addEventListener('click', () => openSettings());
+document.querySelector('#settings-close').addEventListener('click', () => closeSettings());
+document.querySelector('#app-version').textContent = `Sürüm v${chrome.runtime.getManifest().version}`;
+// Chrome can close a dialog without a cancelable event on a repeated Escape.
+settings.addEventListener('close', () => {
+  if (settings.open) return;
+  resetSettingsSurface();
+  settingsSurface.classList.remove('is-open');
+  hideClearConfirmation();
+  cancelConnectionTest();
+  hideModelList();
+});
 settings.addEventListener('cancel', event => { event.preventDefault(); if (clearConfirm.dataset.open === 'true') hideClearConfirmation(true); else closeSettings(); });
 settings.addEventListener('click', event => { if (event.target === settings) closeSettings(); });
 
@@ -229,9 +321,12 @@ document.querySelector('#settings-form').addEventListener('submit', async event 
     const permission = await requestPermission(base);
     if (!permission) throw new Error('API adresine erişim izni verilmedi.');
     await chrome.storage.local.set({ connection: { endpoint: base, apiKey: apiKey.value.trim(), model: model.value.trim() } });
-    settingsStatus.textContent = 'Ayarlar kaydedildi.';
-    closeSettings();
-  } catch (error) { settingsStatus.textContent = error.message; }
+    setState(settingsStatus, '');
+    if (!summaryRequest) setState(summaryStatus, '');
+    setState(chatStatus, '');
+    if (settings.open) closeSettings(() => showToast('Ayarlar kaydedildi.'));
+    else showToast('Ayarlar kaydedildi.');
+  } catch (error) { setSettingsStatus(error.message, 'error'); }
 });
 
 clearSettings.addEventListener('click', () => {
@@ -248,16 +343,16 @@ confirmClear.addEventListener('click', async () => {
     endpoint.value = apiKey.value = model.value = '';
     modelIds = []; models.replaceChildren(); hideModelList();
     hideClearConfirmation(true);
-    settingsStatus.textContent = 'Bağlantı bilgileri silindi.';
+    setSettingsStatus('Bağlantı bilgileri silindi.', 'success');
   } catch (error) {
-    settingsStatus.textContent = `Bağlantı bilgileri silinemedi: ${error.message}`;
+    setSettingsStatus(`Bağlantı bilgileri silinemedi: ${error.message}`, 'error');
   } finally { confirmClear.disabled = false; }
 });
 
 testConnection.addEventListener('click', async () => {
   const generation = ++testGeneration;
   testConnection.disabled = true;
-  setTestStatus('Bağlantı test ediliyor…', 'pending');
+  setState(testStatus, 'Bağlantı test ediliyor…', 'pending');
   try {
     const base = apiBase(endpoint.value);
     const selectedModel = model.value.trim();
@@ -278,9 +373,13 @@ testConnection.addEventListener('click', async () => {
     } finally { clearTimeout(timeout); }
     if (generation !== testGeneration) return;
     if (typeof data?.choices?.[0]?.message?.content !== 'string' || !data.choices[0].message.content.trim()) throw new Error('Modelden geçerli bir metin yanıtı alınamadı.');
-    setTestStatus('Bağlantı başarılı; model yanıt verdi.', 'success');
+    setState(testStatus, 'Bağlantı başarılı; model yanıt verdi.', 'success');
+    testStatus.scrollIntoView({ block: 'nearest' });
   } catch (error) {
-    if (generation === testGeneration) setTestStatus(error.name === 'AbortError' ? 'Test zaman aşımına uğradı.' : `Bağlantı başarısız: ${error.message}`, 'error');
+    if (generation === testGeneration) {
+      setState(testStatus, error.name === 'AbortError' ? 'Test zaman aşımına uğradı.' : `Bağlantı başarısız: ${error.message}`, 'error');
+      testStatus.scrollIntoView({ block: 'nearest' });
+    }
   } finally {
     if (generation === testGeneration) {
       testController = null;
@@ -295,31 +394,33 @@ document.querySelector('#load-models').addEventListener('click', async event => 
     const permission = await requestPermission(base);
     if (!permission) throw new Error('API adresine erişim izni verilmedi.');
     event.target.disabled = true;
-    settingsStatus.textContent = 'Modeller alınıyor…';
+    setSettingsStatus('Modeller alınıyor…', 'pending');
     const data = await apiRequest(base, 'models', apiKey.value.trim());
     if (!Array.isArray(data.data)) throw new Error('Model listesi bu API tarafından desteklenmiyor.');
     modelIds = [...new Set(data.data.filter(item => typeof item.id === 'string').map(item => item.id))];
     if (modelIds.length) { model.focus(); updateModelList(true); }
-    settingsStatus.textContent = modelIds.length ? `${modelIds.length} model bulundu. Listeden seç veya yazarak ara.` : 'Model bulunamadı; model adını elle girebilirsin.';
-  } catch (error) { settingsStatus.textContent = `Modeller alınamadı: ${error.message} Model adını elle girebilirsin.`; }
+    // Not scrolled into view: that would move the list that just opened.
+    setState(settingsStatus, modelIds.length ? `${modelIds.length} model bulundu. Listeden seç veya yazarak ara.` : 'Model bulunamadı; model adını elle girebilirsin.', modelIds.length ? 'success' : 'error');
+  } catch (error) { setSettingsStatus(`Modeller alınamadı: ${error.message} Model adını elle girebilirsin.`, 'error'); }
   finally { event.target.disabled = false; }
 });
 
-summarize.addEventListener('click', async () => {
+async function createSummary() {
   const current = transcript;
   if (!current) return;
   const { connection } = await chrome.storage.local.get('connection');
   if (transcript !== current) return;
   if (!connection?.endpoint || !connection.model) {
-    openSettings();
-    summaryStatus.textContent = 'Önce API adresini ve model adını kaydet.';
+    openSettings('Özet için önce API adresini ve model adını kaydet.');
+    setState(summaryStatus, 'Önce API adresini ve model adını kaydet.', 'error');
     return;
   }
   const controller = new AbortController();
   summaryRequest = controller;
-  summarize.disabled = true;
-  summaryResult.hidden = true;
-  summaryStatus.textContent = 'Video özetleniyor…';
+  summarize.disabled = resummarize.disabled = true;
+  // A previous summary stays on screen while the new one is prepared.
+  summarySkeleton.hidden = false;
+  setState(summaryStatus, 'Video özetleniyor…', 'pending');
   try {
     const content = formatVideoSource(current);
     const data = await apiRequest(connection.endpoint, 'chat/completions', connection.apiKey, {
@@ -333,11 +434,33 @@ summarize.addEventListener('click', async () => {
     summaryCache.set(summaryKey(current), answer.trim());
     renderSummary(answer.trim(), current);
     summaryResult.hidden = false;
-    summaryStatus.textContent = '';
+    resetCopyButton();
+    updateSummaryView();
+    setState(summaryStatus, '');
   } catch (error) {
-    if (error.name !== 'AbortError' && transcript === current) summaryStatus.textContent = `Özet oluşturulamadı: ${error.message}`;
+    if (error.name !== 'AbortError' && transcript === current) setState(summaryStatus, `Özet oluşturulamadı: ${error.message}`, 'error');
   } finally {
-    if (summaryRequest === controller) { summaryRequest = null; summarize.disabled = !transcript; }
+    if (summaryRequest === controller) {
+      summaryRequest = null;
+      summarySkeleton.hidden = true;
+      summarize.disabled = resummarize.disabled = !transcript;
+    }
+  }
+}
+summarize.addEventListener('click', createSummary);
+resummarize.addEventListener('click', createSummary);
+
+copySummary.addEventListener('click', async () => {
+  const current = summaryOwner;
+  if (!current) return;
+  try {
+    await navigator.clipboard.writeText(summaryCache.get(summaryKey(current)));
+    if (summaryOwner !== current) return;
+    resetCopyButton();
+    copySummary.textContent = 'Kopyalandı';
+    copyTimer = setTimeout(resetCopyButton, 1800);
+  } catch (_) {
+    if (summaryOwner === current) setState(summaryStatus, 'Özet panoya kopyalanamadı.', 'error');
   }
 });
 

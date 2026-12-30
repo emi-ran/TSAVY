@@ -23,7 +23,7 @@ function compareVersions(a, b) {
 }
 
 function showUpdate(title, detail) {
-  updateLabel.textContent = 'GÜNCELLEME';
+  updateLabel.textContent = 'Güncelleme';
   if (updateDismissed) return;
   updateTitle.textContent = title;
   updateDetail.textContent = detail;

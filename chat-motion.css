@@ -45,7 +45,3 @@
   0%, 60%, 100% { opacity: .35; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-3px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .chat-message, .chat-answer, .thinking-dots i { animation: none; }
-  .chat-thinking { transition: none; }
-}

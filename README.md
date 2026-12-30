@@ -8,12 +8,15 @@ Geliştirici: [emi-ran](https://github.com/emi-ran) · Kaynak kodu: [GitHub'da T
 
 ## Özellikler
 
-- Normal YouTube videoları ve Shorts için transkripti zaman damgalarıyla yan panelde görüntüleme.
+- Normal YouTube videoları ve Shorts için transkripti zaman damgalarıyla yan panelde görüntüleme; zaman damgasına tıklayarak videonun o anına gitme.
+- Özet, sohbet ve altyazılar için ayrı sekmeler.
 - Video başlığı, kanal bilgileri, açıklama ve transkriptten içeriğin kapsamına uygun özet oluşturma.
 - Video hakkında soru sorma; önceki mesajları bağlam olarak kullanma ve istendiğinde ayrıntılı yanıt alma.
 - Panel açıkken özetleri, sohbet geçmişini ve taslakları sekme ve video bazında koruma.
 - Özetteki geçerli zaman damgalarından videonun ilgili anına gitme.
+- Özeti düz metin olarak panoya kopyalama.
 - OpenAI uyumlu servis adresini ve modeli seçme; destekleniyorsa model listesini görüntüleme.
+- Sistem temasını izleyen açık ve koyu görünüm.
 - Azaltılmış hareket tercihine uygun arayüz geçişleri.
 
 ## Ekran görüntüleri
@@ -49,7 +52,7 @@ Panel açıldığında GitHub'daki son yayımlanmış sürüm kontrol edilir. Da
 
 ## Kullanım
 
-Panel etkin sekme veya video değiştiğinde altyazıyı yeniden yükler. Yenile düğmesiyle elle tekrar deneyebilirsin. **Altyazılar** bölümünü açarak tam metni görebilirsin. Başlığın altında kanal adı ve bulunabilirse kullanıcı adı gösterilir; bu bilgiler özet ve sohbet bağlamına da eklenir. Önce oynatıcının `timedtext` isteği denenir; başarısız olursa normal videoda YouTube'un transkript paneli okunur ve eklentinin açtığı panel işlemden sonra kapatılır.
+Panel etkin sekme veya video değiştiğinde altyazıyı yeniden yükler. Yenile düğmesiyle elle tekrar deneyebilirsin. Panelde **Özet**, **Sohbet** ve **Altyazılar** sekmeleri bulunur; seçtiğin sekme video değişince de açık kalır. **Altyazılar** sekmesinde tam metni görebilir, bir satırın zamanına tıklayarak videonun o anına gidebilir ve **İndir** ile Markdown veya JSON olarak kaydedebilirsin. Başlığın altında kanal adı ve bulunabilirse kullanıcı adı gösterilir; bu bilgiler özet ve sohbet bağlamına da eklenir. Önce oynatıcının `timedtext` isteği denenir; başarısız olursa normal videoda YouTube'un transkript paneli okunur ve eklentinin açtığı panel işlemden sonra kapatılır.
 
 ### Shorts
 
@@ -70,7 +73,7 @@ Uzak API adreslerinde HTTPS gerekir; HTTP yalnızca `localhost`, `127.0.0.1` ve 
 
 ### Özet ve sohbet
 
-Transkript yüklendikten sonra **Videoyu özetle**ye basabilir veya **Merak ettiğini sor** alanından soru sorabilirsin. Özet, ana fikri anlatan kısa bir giriş ve zaman damgalı açıklayıcı maddelerden oluşur. Sabit kelime veya madde kotası istenmez; kısa içerikte özlü kalması, kapsamlı içerikte önemli açıklamaları, gerekli örnekleri ve sonucu koruması beklenir. Tekrarlar ve dolgu çıkarılır; amaç, özeti okuyarak videonun ne anlattığını anlayabilmektir.
+Transkript yüklendikten sonra **Özet** sekmesinde **Videoyu özetle**ye basabilir veya **Sohbet** sekmesinden soru sorabilirsin. Oluşan özeti **Kopyala** ile panoya alabilir, **Yeniden özetle** ile yeniden ürettirebilirsin. Özet, ana fikri anlatan kısa bir giriş ve zaman damgalı açıklayıcı maddelerden oluşur. Sabit kelime veya madde kotası istenmez; kısa içerikte özlü kalması, kapsamlı içerikte önemli açıklamaları, gerekli örnekleri ve sonucu koruması beklenir. Tekrarlar ve dolgu çıkarılır; amaç, özeti okuyarak videonun ne anlattığını anlayabilmektir.
 
 Sohbette Enter gönderir, Shift+Enter yeni satır ekler. Sohbet yanıtları varsayılan olarak kısadır; daha ayrıntılı anlatmasını ayrıca isteyebilirsin. Özetin ve sohbet yanıtlarının doğruluğu ve uzunluğu kullanılan modele bağlıdır.
 
@@ -114,7 +117,7 @@ Tamamlanan özetler ve sohbet geçmişi panel açıkken sekme ve video bazında 
 | `update.js` | GitHub sürüm kontrolü ve güncelleme bildirimi |
 | `ai.js` | API bağlantısı, ayarlar ve özetleme |
 | `chat.js`, `chat.css`, `chat-motion.css` | Sohbet akışı, görünümü ve geçişleri |
-| `disclosure.css`, `icons/` | Açılır bölüm stilleri ve eklenti simgeleri |
+| `disclosure.css`, `icons/` | Açılır menü ve model listesi stilleri, eklenti simgeleri |
 
 ## Lisans
 
